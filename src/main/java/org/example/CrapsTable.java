@@ -20,8 +20,21 @@ public class CrapsTable {
 
     private Random roller = new Random();
 
+    //session stats, tracked per-bet-resolution (a single roll can resolve multiple bets)
+    private final int startingBankroll;
+    private int peakBankroll;
+    private int totalRolls = 0;
+    private int betsWon = 0;
+    private int betsLost = 0;
+    private int currentWinStreak = 0;
+    private int currentLossStreak = 0;
+    private int maxWinStreak = 0;
+    private int maxLossStreak = 0;
+
     public CrapsTable(int startingBankroll){
         this.playerBankroll = startingBankroll;
+        this.startingBankroll = startingBankroll;
+        this.peakBankroll = startingBankroll;
     }
 
 
@@ -34,6 +47,7 @@ public class CrapsTable {
         } else{
             currentRoll = rollDice();
         }
+        totalRolls++;
 
         System.out.println("The call is " + currentRoll);
 
@@ -76,14 +90,23 @@ public class CrapsTable {
             switch (resolution.getOutcome()) {
                 case LOST:
                     System.out.println(currentBet.getDescription() + "lost...");
+                    betsLost++;
+                    currentLossStreak++;
+                    currentWinStreak = 0;
+                    maxLossStreak = Math.max(maxLossStreak, currentLossStreak);
                     break;
                 case WON:
                     resolutionChange = handleWin(currentBet, resolution.getPayout());
+                    betsWon++;
+                    currentWinStreak++;
+                    currentLossStreak = 0;
+                    maxWinStreak = Math.max(maxWinStreak, currentWinStreak);
                     break;
                 case NO_ACTION:
                     break;
             }
             playerBankroll += resolutionChange;
+            peakBankroll = Math.max(peakBankroll, playerBankroll);
             //if bet no longer exists, remove it from the bet list
             if (currentBet.getIsDead()){
                 playerBets.remove(currentBet);
@@ -137,8 +160,9 @@ public class CrapsTable {
                     "2 -- Take down a bet\n" +
                     "3 -- List my bets\n" +
                     "4 -- Let's Roll!\n" +
-                    "5 -- help (not yet supported)";
-            int userChoice = GameOperationCLI.getUserChoice(5, options);
+                    "5 -- help (not yet supported)\n" +
+                    "6 -- Session stats";
+            int userChoice = GameOperationCLI.getUserChoice(6, options);
             switch (userChoice) {
                 case 1:
                     makeBet(isComeOutRoll);
@@ -154,9 +178,25 @@ public class CrapsTable {
                 case 5:
                     System.out.println("Help feature will be available soon");
                     break;
+                case 6:
+                    printSessionStats();
+                    break;
             }
         }
 
+    }
+
+    private void printSessionStats() {
+        int netProfit = playerBankroll - startingBankroll;
+        String netProfitDisplay = (netProfit >= 0 ? "+" : "") + netProfit;
+        System.out.println(FILLER_LINE + "Session Stats\n" +
+                "Rolls: " + totalRolls + "\n" +
+                "Bets Won: " + betsWon + "\n" +
+                "Bets Lost: " + betsLost + "\n" +
+                "Current Bankroll: " + playerBankroll + " (started with " + startingBankroll + ", net " + netProfitDisplay + ")\n" +
+                "Peak Bankroll: " + peakBankroll + "\n" +
+                "Longest Win Streak: " + maxWinStreak + "\n" +
+                "Longest Loss Streak: " + maxLossStreak);
     }
 
     private void makeBet(boolean isComeOutRoll) {
@@ -164,9 +204,10 @@ public class CrapsTable {
             String options = FILLER_LINE + "Make a Bet\n" +
                     "1 -- Pass-Line Bet\n" +
                     "2 -- Don't Pass Bet\n" +
-                    "3 -- Previous menu";
-            int betChoiceNumber = GameOperationCLI.getUserChoice(3, options);
-            if (betChoiceNumber == 3){
+                    "3 -- Field Bet\n" +
+                    "4 -- Previous menu";
+            int betChoiceNumber = GameOperationCLI.getUserChoice(4, options);
+            if (betChoiceNumber == 4){
                 return;
             }
             int betAmountNumber = GameOperationCLI.getUserChoice(playerBankroll, "How Much?");
@@ -176,52 +217,82 @@ public class CrapsTable {
                     playerBankroll -= betAmountNumber;
                     break;
                 case 2:
-                    System.out.println("not yet supported");
-                    //TODO addToPlayerBets(new DontPassLine(betAmountNumber));
+                    addToPlayerBets(new DontPassLine(betAmountNumber));
+                    playerBankroll -= betAmountNumber;
+                    break;
+                case 3:
+                    addToPlayerBets(new FieldBet(betAmountNumber));
+                    playerBankroll -= betAmountNumber;
                     break;
             }
         }
         else{
-            String options = FILLER_LINE + "Make a Place Bet\n" +
+            String options = FILLER_LINE + "Make a Bet\n" +
                     "1 -- Place Bet on the 4\n" +
                     "2 -- Place Bet on the 5\n" +
                     "3 -- Place Bet on the 6\n" +
                     "4 -- Place Bet on the 8\n" +
                     "5 -- Place Bet on the 9\n" +
                     "6 -- Place Bet on the 10\n" +
-                    "7 -- Previous menu";
-            int betChoiceNumber = GameOperationCLI.getUserChoice(7, options);
-            if (betChoiceNumber == 7){
+                    "7 -- Field Bet\n" +
+                    "8 -- Come Bet\n" +
+                    "9 -- Don't Come Bet\n" +
+                    "10 -- Pass Line Odds\n" +
+                    "11 -- Don't Pass Odds\n" +
+                    "12 -- Previous menu";
+            int betChoiceNumber = GameOperationCLI.getUserChoice(12, options);
+            if (betChoiceNumber == 12){
+                return;
+            }
+            if (betChoiceNumber == 10 && !hasBetNamed(PassLine.class)){
+                System.out.println("You need an active Pass-Line bet before you can take odds.");
+                return;
+            }
+            if (betChoiceNumber == 11 && !hasBetNamed(DontPassLine.class)){
+                System.out.println("You need an active Don't Pass bet before you can lay odds.");
                 return;
             }
             int betAmountNumber = GameOperationCLI.getUserChoice(playerBankroll, "How Much?");
             playerBankroll -= betAmountNumber;
-            int decisionValue = 0;
+            //place bet numbers, indexed by menu choice 1-6
+            int[] placeBetNumbers = {4, 5, 6, 8, 9, 10};
             switch (betChoiceNumber){
                 case 1:
-                    decisionValue = 4;
-                    break;
                 case 2:
-                    decisionValue = 5;
-                    break;
                 case 3:
-                    decisionValue = 6;
-                    break;
                 case 4:
-                    decisionValue = 8;
-                    break;
                 case 5:
-                    decisionValue = 9;
-                    break;
                 case 6:
-                    decisionValue = 10;
+                    addToPlayerBets(new PlaceBet(placeBetNumbers[betChoiceNumber - 1], betAmountNumber));
+                    break;
+                case 7:
+                    addToPlayerBets(new FieldBet(betAmountNumber));
+                    break;
+                case 8:
+                    addToPlayerBets(new ComeBet(betAmountNumber));
+                    break;
+                case 9:
+                    addToPlayerBets(new DontComeBet(betAmountNumber));
+                    break;
+                case 10:
+                    addToPlayerBets(new PassLineOdds(point, betAmountNumber));
+                    break;
+                case 11:
+                    addToPlayerBets(new DontPassOdds(point, betAmountNumber));
                     break;
             }
-            Bet createdBet = new PlaceBet(decisionValue, betAmountNumber);
-            addToPlayerBets(createdBet);
 
         }
 
+    }
+
+    private boolean hasBetNamed(Class<? extends Bet> betType) {
+        for (Bet bet : playerBets){
+            if (betType.isInstance(bet)){
+                return true;
+            }
+        }
+        return false;
     }
     private void removeBet() {
         if(playerBets.isEmpty()){
