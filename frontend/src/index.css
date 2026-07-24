@@ -1,0 +1,32 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --bg: #0b3d2e;
+  --panel: #0f4d3a;
+  --panel-alt: #114a3d;
+  --border: #1d6b52;
+  --text: #f2f2ec;
+  --muted: #b9d6c6;
+  --accent: #e0b84b;
+  --danger: #d9534f;
+  --good: #4caf7d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+input {
+  font: inherit;
+}
