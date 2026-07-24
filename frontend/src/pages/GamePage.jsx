@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createGame, deleteGame, placeBet, pullBet, roll } from '../api.js'
+import Die from '../components/Die.jsx'
 
 const PLACE_NUMBERS = [4, 5, 6, 8, 9, 10]
 
@@ -9,6 +10,7 @@ export default function GamePage() {
   const [passLineAmount, setPassLineAmount] = useState(10)
   const [placeAmounts, setPlaceAmounts] = useState({ 4: 10, 5: 10, 6: 12, 8: 12, 9: 10, 10: 10 })
   const [lastRoll, setLastRoll] = useState(null)
+  const [rollNonce, setRollNonce] = useState(0)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -57,6 +59,7 @@ export default function GamePage() {
     run(async () => {
       const result = await roll(session.id)
       setLastRoll(result)
+      setRollNonce((n) => n + 1)
       setSession(result.state)
     })
   }
@@ -114,10 +117,10 @@ export default function GamePage() {
         </div>
 
         {lastRoll && (
-          <div className="dice">
-            <div className="die">{lastRoll.die1}</div>
-            <div className="die">{lastRoll.die2}</div>
-            <span>= {lastRoll.total}</span>
+          <div className="dice" key={rollNonce}>
+            <Die value={lastRoll.die1} />
+            <Die value={lastRoll.die2} />
+            <span className="dice-total">= {lastRoll.total}</span>
           </div>
         )}
 

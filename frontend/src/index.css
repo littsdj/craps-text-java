@@ -18,7 +18,8 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top, #14543f, var(--bg) 72%) fixed;
   color: var(--text);
 }
 
