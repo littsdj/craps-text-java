@@ -9,3 +9,22 @@ I spent 5 years working in the casino industry, specifically dealing in table ga
 As I no longer work in the casino industry, working on this app makes me remember some of the fun memories I have of dealing craps in my past!
 
 A quick demo of this project can be seen at https://youtu.be/OWHx-tUengE
+
+## Running the game
+
+The pom.xml has the exec-maven-plugin configured with the main class, so you can just run:
+
+```bash
+# Compile
+mvn compile
+
+# Run
+mvn exec:java
+```
+
+Or compile and run manually without Maven's exec plugin:
+
+```bash
+javac -d target/classes $(find src/main/java -name "*.java")
+java -cp target/classes org.example.GameOperationCLI
+```

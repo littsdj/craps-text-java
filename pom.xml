@@ -14,7 +14,6 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
-<<<<<<< HEAD
     <dependencies>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -23,7 +22,6 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
-=======
     <build>
         <plugins>
             <plugin>
@@ -36,6 +34,5 @@
             </plugin>
         </plugins>
     </build>
->>>>>>> f93267dbc7bb7c63c993b501cea49497d835a21a
 
 </project>
