@@ -56,3 +56,39 @@ Then open http://localhost:5173. The frontend talks to the API at `http://localh
 - Game sessions are stored in memory (bounded: LRU-capped and expired after 30 min idle) and reset when the backend restarts - no database yet. Call `DELETE /api/games/{id}` (the "New Game" button does) to free one early.
 - Winning bets are settled automatically (pass line pays and is removed; place bets pay and stay working) rather than prompting for press/pull/double like the console version, since a stateless API call can't block on that kind of follow-up decision.
 - While rebuilding the engine, a real bug was fixed: the original dice roller used `nextInt(5) + 1`, which could only ever roll 1-5 per die, so totals of 11 and 12 were impossible. The new engine (and simulator) correctly roll 1-6 per die.
+
+## Building one deployable artifact
+
+For deployment, the frontend is bundled into the backend jar so a single process serves both the UI and the API on the same origin (no CORS, one thing to run):
+
+```bash
+mvn -Pprod package
+java -jar target/craps-text-java-1.0-SNAPSHOT.jar
+# open http://localhost:8080
+```
+
+The `prod` Maven profile builds the React app and copies it into the jar's static resources. The plain `mvn package` (no `-Pprod`) skips the frontend build for fast backend-only iteration. Runtime knobs (env vars):
+
+- `PORT` — HTTP port (default `8080`).
+- `CORS_ALLOWED_ORIGINS` — comma-separated origins for a split deployment; leave empty when the frontend is served from the jar. Health check lives at `/actuator/health`.
+
+## Deploying to AWS App Runner
+
+App Runner runs a container image and gives you an automatic HTTPS URL, scaling down when idle. There's a `Dockerfile` (multi-stage: build frontend + jar, then a slim JRE runtime) ready to go.
+
+**Local prerequisite:** build and test the image once — `docker build -t craps-app . && docker run -p 8080:8080 craps-app` — then visit http://localhost:8080.
+
+**In the AWS Console:**
+1. **Billing budget first.** Billing → Budgets → create a small monthly budget with an email alert (e.g. $5). Do this before anything else.
+2. **IAM.** If you're on the root account, create an IAM admin user, enable MFA, and sign in as that user.
+3. **ECR (container registry).** ECR → Create repository (private), name it `craps-app`. Open it and use "View push commands" to authenticate Docker, then `docker build`, `docker tag`, and `docker push` the image.
+4. **App Runner service.** App Runner → Create service → Source = Container registry → Amazon ECR → pick the `craps-app` image. Deployment trigger = Manual (simplest).
+5. **Service settings.** Port = `8080`. Health check path = `/actuator/health`. Smallest size (1 vCPU / 2 GB, or 0.25/0.5 GB) is plenty. Optionally add env vars (`PORT` is set by App Runner automatically).
+6. **Create & deploy.** App Runner builds/starts it and gives you a `https://<random>.<region>.awsapprunner.com` URL — that's your live app.
+7. **(Optional) Custom domain.** App Runner → your service → Custom domains, if you own a domain in Route 53.
+
+**Redeploying** later = `docker build` + `docker push` the new image, then App Runner → Deploy.
+
+> Heads up on AWS accounts (2025+ change): a brand-new account uses the credit-based free plan ($100–$200 credits, auto-closes after ~6 months). The EC2 t4g free trial runs through Dec 31 2026. App Runner is cheap when idle but not truly $0 — set the budget alert in step 1.
+
+A future EC2/ECS deployment is on the roadmap; the same jar and Dockerfile carry over.

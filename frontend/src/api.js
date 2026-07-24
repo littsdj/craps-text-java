@@ -1,4 +1,8 @@
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8080'
+// Empty by default so the app calls the API on its own origin (/api/...). In production the
+// frontend is served from the Spring Boot jar, so same-origin "just works". For local dev,
+// vite.config.js proxies /api to the backend on :8080. Set VITE_API_BASE only for a split
+// deployment where the API lives on a different origin.
+const API_BASE = import.meta.env.VITE_API_BASE ?? ''
 
 async function request(path, options) {
   const res = await fetch(`${API_BASE}${path}`, {
