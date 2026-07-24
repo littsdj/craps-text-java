@@ -21,7 +21,13 @@ public class SimulatorService {
         if (strategy.startingBankroll() <= 0) {
             throw new IllegalArgumentException("Starting bankroll must be positive");
         }
+        if (strategy.startingBankroll() > GameSession.MAX_BANKROLL) {
+            throw new IllegalArgumentException("Starting bankroll cannot exceed " + GameSession.MAX_BANKROLL);
+        }
         int passLineAmount = Math.max(strategy.passLineAmount(), 0);
+        if (passLineAmount > GameSession.MAX_BANKROLL) {
+            throw new IllegalArgumentException("Pass Line amount cannot exceed " + GameSession.MAX_BANKROLL);
+        }
         Map<Integer, Integer> placeBets = strategy.placeBets() == null ? Map.of() : strategy.placeBets();
         for (Map.Entry<Integer, Integer> entry : placeBets.entrySet()) {
             if (!VALID_PLACE_NUMBERS.contains(entry.getKey())) {
@@ -29,6 +35,9 @@ public class SimulatorService {
             }
             if (entry.getValue() <= 0) {
                 throw new IllegalArgumentException("Place bet amounts must be positive");
+            }
+            if (entry.getValue() > GameSession.MAX_BANKROLL) {
+                throw new IllegalArgumentException("Place bet amounts cannot exceed " + GameSession.MAX_BANKROLL);
             }
         }
         if (passLineAmount == 0 && placeBets.isEmpty()) {
@@ -88,13 +97,23 @@ public class SimulatorService {
 
         int bustCount = (int) finalBankrolls.stream().filter(b -> b <= 0).count();
         double average = finalBankrolls.stream().mapToInt(Integer::intValue).average().orElse(0);
-        int median = sorted.get(sorted.size() / 2);
+        int median = medianOf(sorted);
         int min = sorted.get(0);
         int max = sorted.get(sorted.size() - 1);
         double bustRate = (bustCount * 100.0) / numShooters;
 
         return new SimulationResult(numShooters, maxRolls, bustCount, bustRate, average, median, min, max,
                 sampleTrajectory, finalBankrolls);
+    }
+
+    /** True median: for an even-sized sample, the mean of the two middle values (rounded). */
+    private int medianOf(List<Integer> sorted) {
+        int n = sorted.size();
+        int mid = n / 2;
+        if (n % 2 == 1) {
+            return sorted.get(mid);
+        }
+        return (int) Math.round((sorted.get(mid - 1) + sorted.get(mid)) / 2.0);
     }
 
     private int clamp(int value, int defaultValue, int min, int max) {

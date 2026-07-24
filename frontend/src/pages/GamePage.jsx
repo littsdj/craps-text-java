@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createGame, placeBet, pullBet, roll } from '../api.js'
+import { createGame, deleteGame, placeBet, pullBet, roll } from '../api.js'
 
 const PLACE_NUMBERS = [4, 5, 6, 8, 9, 10]
 
@@ -61,6 +61,16 @@ export default function GamePage() {
     })
   }
 
+  function handleNewGame() {
+    const previousId = session?.id
+    setSession(null)
+    setLastRoll(null)
+    // Free the server-side session; best-effort, so a failure here doesn't block starting over.
+    if (previousId) {
+      deleteGame(previousId).catch(() => {})
+    }
+  }
+
   if (!session) {
     return (
       <div className="panel">
@@ -115,7 +125,7 @@ export default function GamePage() {
           <button className="btn primary" disabled={busy} onClick={handleRoll}>
             Roll the dice
           </button>
-          <button className="btn" disabled={busy} onClick={() => setSession(null)}>
+          <button className="btn" disabled={busy} onClick={handleNewGame}>
             New Game
           </button>
         </div>
