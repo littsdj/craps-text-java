@@ -38,6 +38,13 @@ Single-threaded CLI game loop, all interaction is via `Scanner`/`System.out` —
 - **`CrapsTable.addToPlayerBets`** — matches on bet *name* (`getBetName()`) to decide whether to combine an incoming bet into an existing one vs. add a new entry; this is how "increase a bet" from the menu is implemented for bets of the same type/number.
 - **Exceptions** (`NegativeNumberException`, `ExceedsMaxException`, `ZeroInputException`) — plain checked exceptions used only for input validation inside `getUserChoice`; `ZeroInputException` is defined but currently unused (zero is handled as an immediate exit instead of being thrown).
 
+<<<<<<< HEAD
+=======
+## Workflow
+
+- When creating a new branch for changes in this repo, always name it `feature/<branch-name>` (e.g. `feature/dont-pass-line`).
+
+>>>>>>> 853af6d3c41c531dd6f4f9a7d5b6906d065bd950
 ## Notes for future work
 
 - `DontPassLine` needs a real implementation (there's a `TODO` for it in `CrapsTable.makeBet`) and `Player` is currently dead code — check before assuming either is wired in.
