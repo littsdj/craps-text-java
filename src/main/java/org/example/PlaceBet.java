@@ -8,12 +8,11 @@ public class PlaceBet extends Bet {
     }
 
     @Override
-    public int resolve(int diceRoll, int point) {
+    public BetResolution resolve(int diceRoll, int point) {
         if (point != 0){
             if (diceRoll == 7){
-                announceBetLoss();
                 isDead = true;
-                return 0;
+                return BetResolution.lost();
             }
 
             if (diceRoll == decisionValue){
@@ -34,11 +33,11 @@ public class PlaceBet extends Bet {
                         betWin = (betAmount * 7) / 6;
                         break;
                 }
-                return announceWinOptions(betWin);
+                return BetResolution.won(betWin);
             }
 
         }
-        return 0;
+        return BetResolution.noAction();
 
     }
 }

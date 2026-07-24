@@ -8,7 +8,7 @@ public class PassLine extends Bet{
     }
 
     @Override
-    public int resolve(int diceRoll, int point) {
+    public BetResolution resolve(int diceRoll, int point) {
 
         if (point == 0) {
             switch (diceRoll){
@@ -16,12 +16,11 @@ public class PassLine extends Bet{
                 case 2:
                 case 3:
                 case 12:
-                    announceBetLoss();
                     isDead = true;
-                    return 0;
+                    return BetResolution.lost();
                 case 7:
                 case 11:
-                    return announceWinOptions(betAmount);
+                    return BetResolution.won(betAmount);
                 case 4:
                 case 5:
                 case 6:
@@ -29,30 +28,24 @@ public class PassLine extends Bet{
                 case 9:
                 case 10:
                     decisionValue = diceRoll;
-                    return 0;
+                    return BetResolution.noAction();
             }
         }
         if (point != 0){
             if (diceRoll == 7){
-                announceBetLoss();
                 isDead = true;
-                return 0;
+                return BetResolution.lost();
             }
             if (diceRoll == point){
-                return announceWinOptions(betAmount);
+                return BetResolution.won(betAmount);
             }
         }
-        return 0;
+        return BetResolution.noAction();
     }
 
-    public boolean pullBet(){
-        if (decisionValue != 0){
-            System.out.println("This bet is already locked in.");
-            return false;
-        }else {
-            System.out.println("Your " + betName + " has been pulled.");
-            return true;
-        }
+    @Override
+    public boolean isPullable() {
+        return decisionValue == 0;
     }
 
 
