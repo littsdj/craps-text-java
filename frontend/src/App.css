@@ -219,3 +219,81 @@
   gap: 16px;
   margin-bottom: 20px;
 }
+
+/* Help / How to Play */
+.help p {
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.help-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.help-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pill {
+  flex-shrink: 0;
+  min-width: 96px;
+  text-align: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+}
+
+.pill-win {
+  background: rgba(76, 175, 125, 0.18);
+  border-color: var(--good);
+  color: #b6f0d3;
+}
+
+.pill-lose {
+  background: rgba(217, 83, 79, 0.15);
+  border-color: var(--danger);
+  color: #ffd7d5;
+}
+
+.pill-point {
+  background: rgba(224, 184, 75, 0.15);
+  border-color: var(--accent);
+  color: #f4dfa6;
+}
+
+.help-table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 360px;
+  margin: 12px 0;
+}
+
+.help-table th,
+.help-table td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.help-table th {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.help-tip {
+  font-size: 0.9rem;
+  color: var(--muted);
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+}

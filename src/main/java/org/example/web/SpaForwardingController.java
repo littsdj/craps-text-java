@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class SpaForwardingController {
 
-    @GetMapping({"/game", "/simulator"})
+    @GetMapping({"/game", "/simulator", "/help"})
     public String forwardSpaRoutes() {
         return "forward:/index.html";
     }
