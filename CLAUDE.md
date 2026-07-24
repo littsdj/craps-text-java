@@ -4,32 +4,38 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A text-based, interactive command-line craps simulator written in Java (single-player only). Supports pass-line and don't-pass bets (with odds), place bets (4/5/6/8/9/10), field bets, and come/don't-come bets. `Player.java` is unused. Tracks basic session stats (bets won/lost, bankroll high-water mark, win/loss streaks) viewable from the betting menu.
+Two things live in this repo, sharing the original craps rules but not their code:
+
+1. **The console game** — a text-based, interactive command-line craps simulator written in Java (single-player only). Supports pass-line and don't-pass bets (with odds), place bets (4/5/6/8/9/10), field bets, and come/don't-come bets. `Player.java` is unused. Tracks basic session stats (bets won/lost, bankroll high-water mark, win/loss streaks) viewable from the betting menu. This is the older and richer of the two in terms of bet coverage.
+2. **The web app** — a Spring Boot REST API + React (Vite) frontend built on a *separate*, non-interactive `org.example.engine` package (not the console `Bet`/`CrapsTable` classes). It currently covers only pass-line and place bets, plus a strategy simulator. See the "Web app" section below.
+
+The two are independent: the console game and the web engine reimplement craps rules separately. The richer bet types (don't-pass, odds, field, come/don't-come) exist only in the console classes and have **not** been ported into `org.example.engine` yet.
 
 ## Build and run
 
-Maven project with `exec-maven-plugin` configured (main class pre-set to `org.example.GameOperationCLI`, so `mvn exec:java` needs no `-Dexec.mainClass`) and `junit-jupiter` as a test dependency. No shade/assembly plugin, so `mvn package` still produces a jar without a runnable manifest.
+Maven project built on the Spring Boot parent (so `mvn package` repackages the web app into an **executable** jar with main class `org.example.web.CrapsApiApplication`). The `exec-maven-plugin` is also configured with `org.example.GameOperationCLI`, so the console game runs via `mvn exec:java` with no `-Dexec.mainClass`. JUnit 5 comes in transitively via `spring-boot-starter-test`.
 
 ```bash
 # Compile
 mvn compile
 
-# Package (produces a jar without a runnable manifest — no shade/assembly plugin)
-mvn package
-
-# Run tests
+# Run all tests (console-game Bet tests + web engine/controller/simulator tests)
 mvn test
 
-# Run directly via Maven's exec, or compile+run manually:
+# --- Console game ---
 mvn exec:java
 # or
 javac -d target/classes $(find src/main/java -name "*.java")
 java -cp target/classes org.example.GameOperationCLI
+
+# --- Web app ---
+mvn spring-boot:run            # backend on :8080
+mvn package                    # executable jar in target/
 ```
 
-JUnit 5 (`junit-jupiter`) tests live under `src/test/java/org/example`, one test class per `Bet` subtype, exercising `resolve()` directly with hand-picked dice rolls (no `CrapsTable`/CLI involved).
+Tests live under `src/test/java/org/example`: the console game has one test class per `Bet` subtype exercising `resolve()` directly with hand-picked dice rolls (no `CrapsTable`/CLI involved); the web app has engine/controller/simulator tests under the `engine`, `web`, and `simulator` subpackages.
 
-## Architecture
+## Architecture — console game
 
 Single-threaded CLI game loop. Bet-resolution rules are decoupled from I/O: `Bet.resolve()` is pure (it returns a `BetResolution` value, no printing or prompting). CLI interaction — announcing outcomes and prompting for press decisions (same bet / pull / increase / double) — lives one layer up, in `CrapsTable` (`resolveBets`/`handleWin`) and `GameOperationCLI`, via `Scanner`/`System.out`.
 
@@ -45,14 +51,25 @@ Single-threaded CLI game loop. Bet-resolution rules are decoupled from I/O: `Bet
 - **Session stats** — `CrapsTable` tracks rolls, bets won/lost, current and longest win/loss streaks (per bet resolution, not per roll — a single roll can resolve several bets), and peak bankroll, all updated inline in `resolveBets()`. Viewable via `printSessionStats()` (menu option 6 in `manageBets`). No history is persisted beyond the running counters — there's no per-roll log.
 - **Exceptions** (`NegativeNumberException`, `ExceedsMaxException`, `ZeroInputException`) — plain checked exceptions used only for input validation inside `getUserChoice`; `ZeroInputException` is defined but currently unused (zero is handled as an immediate exit instead of being thrown).
 
+## Architecture — web app
+
+A completely separate stack from the console game; it does **not** reuse the `Bet`/`CrapsTable` classes. Deployed as a single artifact — the built React app is served from the Spring Boot jar's static resources (`mvn package` runs the frontend build via a `prod` Maven profile), so in production the UI and `/api` are same-origin.
+
+- **`org.example.engine`** — non-interactive rules engine. `GameSession` is the state machine (bankroll, point, live bets, history); its mutators/readers are `synchronized` and `snapshot()` returns defensive copies. `EngineBet` subtypes (`PassLineEngineBet`, `PlaceEngineBet`) return a `BetResolution` from `resolve()` — no I/O, no blocking. `GameSession.MAX_BANKROLL` is the shared money cap enforced in the constructor. Only pass-line + place bets exist here.
+- **`org.example.web`** — Spring Boot layer. `CrapsApiApplication` is the entry point (scans `org.example.web` + `org.example.simulator`). `GameController` (`/api/games`) drives live sessions; `SimulatorController` (`/api/simulate`) runs strategies. `GameSessionStore` is a bounded in-memory store (LRU cap + 30-min idle expiry). `ApiExceptionHandler` maps `IllegalArgument`/`IllegalState` → 400 and `NoSuchElement` → 404. A SPA-forwarding controller serves `index.html` for non-API client routes. CORS allowed-origins are configurable via `app.cors.allowed-origins`.
+- **`org.example.simulator`** — `SimulatorService` loops `GameSession` over up to 3000 shooters × 300 rolls (clamped) for a `Strategy`, returning bust rate / bankroll stats + distributions.
+- **`frontend/`** — Vite + React (`react-router-dom`, `recharts`). `src/api.js` calls the API at `import.meta.env.VITE_API_BASE` (empty/relative in production so it hits the same origin; `http://localhost:8080` for local dev, proxied by Vite). Pages: `GamePage` (live play), `SimulatorPage` (charts).
+- **Deployment** — a multi-stage `Dockerfile` builds the frontend + jar and produces a slim runtime image; the target host is AWS App Runner (see README's deployment section). `server.port` is `${PORT:8080}` so the platform can inject the port; `/actuator/health` backs health checks.
+
 ## Workflow
 
+- **Open pull requests against `develop`, never `main`.** `develop` is the integration branch; the maintainer promotes `develop` → `main` themselves for releases. Agent-authored PRs must target `develop`.
 - When creating a new branch for changes in this repo, always name it `feature/<branch-name>` (e.g. `feature/dont-pass-line`).
 - When a change you make renders a statement in this file false (an architectural description, a "not yet implemented" note, a workflow step), update CLAUDE.md in the same change rather than leaving it stale. Keep edits scoped to what actually changed — don't rewrite unrelated sections or document things better left inferred from the code.
 
 ## Notes for future work
 
 - `Player` is currently dead code — check before assuming it's wired in.
-- `Bet.resolve()` is already decoupled from I/O (see Architecture above), but `CrapsTable` still drives the CLI directly (`System.out`/`GameOperationCLI.getUserChoice` in `resolveBets`/`handleWin`/`makeBet`). A refactor toward automated/scripted play (e.g. the "let the game play itself" idea mentioned in the README) or a hosted frontend/backend split would need `CrapsTable` itself to stop calling CLI I/O directly — e.g. returning events/prompts for a caller to handle instead.
+- `Bet.resolve()` is already decoupled from I/O (see Architecture above), but `CrapsTable` still drives the CLI directly (`System.out`/`GameOperationCLI.getUserChoice` in `resolveBets`/`handleWin`/`makeBet`). The web app sidestepped this by building a fresh `org.example.engine` rather than reusing `CrapsTable`, which is why the two rule sets are duplicated. Unifying them (porting the console game's richer bet types into `engine`, or vice-versa) is the biggest outstanding refactor — the console `CrapsTable` would need to stop calling CLI I/O directly (return events/prompts for a caller to handle) to be reusable behind the API.
 - Come/don't-come odds bets aren't implemented — only pass-line/don't-pass odds are. Adding them means linking an odds bet to a *specific* traveled come bet (there can be several live at once, each on a different number), which the current `hasBetNamed(Class)` check doesn't support since it just checks for the type, not a specific instance.
 - Session stats are in-memory counters only, reset every run; there's no persistence across sessions.
