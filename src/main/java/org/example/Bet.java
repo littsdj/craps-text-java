@@ -25,33 +25,26 @@ public abstract class Bet {
         this.decisionString = "Your " + this.betName + " of " + this.betAmount + " dollars ";
     }
 
-    public abstract int resolve(int diceRoll, int point);
+    public abstract BetResolution resolve(int diceRoll, int point);
 
-    protected void announceBetLoss(){
-
-        System.out.println(decisionString + "lost...");
-    }
-
-    protected int announceWinOptions(int winPayout) {
-        System.out.println(decisionString + " won " + winPayout + " dollars!");
-        String options = "You Can: \n --- 1 Same Bet\n --- 2 Pull Bet\n" +
-                " --- 3 Increase Bet\n --- 4 Double Bet";
-        int pressOption = GameOperationCLI.getUserChoice(4, options);
-        switch (pressOption){
-            case 1:
-                return winPayout;
-            case 2:
+    public int applyPressDecision(PressChoice choice, int payout, int increaseAmount) {
+        switch (choice) {
+            case SAME:
+                return payout;
+            case PULL:
                 isDead = true;
-                return winPayout + betAmount;
-            case 3:
-                int pressureAmount = GameOperationCLI.getUserChoice(winPayout, "How much to increase?");
-                setBetAmount(betAmount + pressureAmount);
-                return winPayout - pressureAmount;
-            case 4:
+                return payout + betAmount;
+            case INCREASE:
+                setBetAmount(betAmount + increaseAmount);
+                return payout - increaseAmount;
+            case DOUBLE:
+                // Doubling costs exactly one additional unit of the ORIGINAL wager;
+                // capture it before setBetAmount mutates the field.
+                int originalBetAmount = betAmount;
                 setBetAmount(betAmount * 2);
-                return winPayout - (betAmount / 2);
+                return payout - originalBetAmount;
         }
-        return winPayout;
+        throw new IllegalStateException("Unhandled press choice: " + choice);
     }
 
     public int getDecisionValue() {
@@ -62,9 +55,12 @@ public abstract class Bet {
         return betAmount;
     }
 
-    public boolean pullBet(){
-        System.out.println("Your " + betName + " has been pulled.");
+    public boolean isPullable() {
         return true;
+    }
+
+    public String getDescription() {
+        return decisionString;
     }
 
     public boolean getIsDead() {

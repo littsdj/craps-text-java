@@ -71,7 +71,18 @@ public class CrapsTable {
         int i = 0;
         while (i < playerBets.size()){
             Bet currentBet = playerBets.get(i);
-            int resolutionChange = currentBet.resolve(currentRoll, point);
+            BetResolution resolution = currentBet.resolve(currentRoll, point);
+            int resolutionChange = 0;
+            switch (resolution.getOutcome()) {
+                case LOST:
+                    System.out.println(currentBet.getDescription() + "lost...");
+                    break;
+                case WON:
+                    resolutionChange = handleWin(currentBet, resolution.getPayout());
+                    break;
+                case NO_ACTION:
+                    break;
+            }
             playerBankroll += resolutionChange;
             //if bet no longer exists, remove it from the bet list
             if (currentBet.getIsDead()){
@@ -81,6 +92,19 @@ public class CrapsTable {
             }
 
         }
+    }
+
+    private int handleWin(Bet bet, int payout) {
+        System.out.println(bet.getDescription() + " won " + payout + " dollars!");
+        String options = "You Can: \n --- 1 Same Bet\n --- 2 Pull Bet\n" +
+                " --- 3 Increase Bet\n --- 4 Double Bet";
+        int pressOption = GameOperationCLI.getUserChoice(4, options);
+        PressChoice choice = PressChoice.fromMenuOption(pressOption);
+        int increaseAmount = 0;
+        if (choice == PressChoice.INCREASE) {
+            increaseAmount = GameOperationCLI.getUserChoice(payout, "How much to increase?");
+        }
+        return bet.applyPressDecision(choice, payout, increaseAmount);
     }
 
     private int rollDice(){
@@ -213,12 +237,15 @@ public class CrapsTable {
         }
         int selectedIndex = GameOperationCLI.getUserChoice(playerBets.size(), FILLER_LINE + "Select a bet to pull") - 1;
         Bet selectedBet = playerBets.get(selectedIndex);
-        int selectedBetBetAmount = selectedBet.getBetAmount();
 
         //if the bet is able to be pulled, remove from playerBets and refund bet amount
-        if (selectedBet.pullBet()){
+        if (selectedBet.isPullable()){
+            int selectedBetBetAmount = selectedBet.getBetAmount();
             playerBets.remove(selectedIndex);
             playerBankroll += selectedBetBetAmount;
+            System.out.println("Your " + selectedBet.getBetName() + " has been pulled.");
+        } else {
+            System.out.println("This bet is already locked in.");
         }
 
     }
