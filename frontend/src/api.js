@@ -9,6 +9,10 @@ async function request(path, options) {
     const body = await res.json().catch(() => ({}))
     throw new Error(body.error || `Request failed with status ${res.status}`)
   }
+  // 204 No Content (e.g. DELETE) has no body to parse.
+  if (res.status === 204) {
+    return null
+  }
   return res.json()
 }
 
@@ -36,6 +40,10 @@ export function pullBet(id, betId) {
 
 export function roll(id) {
   return request(`/api/games/${id}/roll`, { method: 'POST' })
+}
+
+export function deleteGame(id) {
+  return request(`/api/games/${id}`, { method: 'DELETE' })
 }
 
 export function simulate(strategy) {

@@ -1,7 +1,6 @@
 package org.example.engine;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Random;
@@ -11,8 +10,21 @@ import java.util.UUID;
  * Non-interactive counterpart to the original console CrapsTable. Holds all state for a
  * single player's session and exposes plain method calls instead of println/Scanner
  * prompts, so it can be driven by a REST controller or looped over by the simulator.
+ *
+ * <p>All state-mutating and state-reading methods are {@code synchronized} on the instance
+ * so that concurrent requests against the same session (e.g. a double-clicked "Roll", or a
+ * roll overlapping a bet) can't corrupt the bet/history lists or serialize a mid-mutation
+ * snapshot. Per-session contention is low, so a coarse lock is sufficient.
  */
 public class GameSession {
+    /**
+     * Hard ceiling on any money value (starting bankroll, and therefore every bet, since a
+     * bet can't exceed the bankroll). Keeps payout math (e.g. {@code amount * 9} for a place-4)
+     * comfortably inside {@code int} range and is enforced here so both the API and the
+     * simulator inherit the bound.
+     */
+    public static final int MAX_BANKROLL = 1_000_000;
+
     private static final List<Integer> PLACE_NUMBERS = List.of(4, 5, 6, 8, 9, 10);
 
     private final String id = UUID.randomUUID().toString();
@@ -27,10 +39,13 @@ public class GameSession {
         if (startingBankroll <= 0) {
             throw new IllegalArgumentException("Starting bankroll must be positive");
         }
+        if (startingBankroll > MAX_BANKROLL) {
+            throw new IllegalArgumentException("Starting bankroll cannot exceed " + MAX_BANKROLL);
+        }
         this.bankroll = startingBankroll;
     }
 
-    public void placeBet(BetType type, Integer number, int amount) {
+    public synchronized void placeBet(BetType type, Integer number, int amount) {
         if (amount <= 0) {
             throw new IllegalArgumentException("Bet amount must be positive");
         }
@@ -65,7 +80,7 @@ public class GameSession {
         history.add("Placed/increased " + type + (type == BetType.PLACE ? " " + number : "") + " for " + amount);
     }
 
-    public void pullBet(String betId) {
+    public synchronized void pullBet(String betId) {
         EngineBet bet = bets.stream().filter(b -> b.getId().equals(betId)).findFirst()
                 .orElseThrow(() -> new NoSuchElementException("No bet found with id " + betId));
         if (!bet.isPullable(point)) {
@@ -76,14 +91,14 @@ public class GameSession {
         history.add("Pulled " + bet.displayName());
     }
 
-    public RollResult roll() {
+    public synchronized RollResult roll() {
         int die1 = roller.nextInt(6) + 1;
         int die2 = roller.nextInt(6) + 1;
         return roll(die1, die2);
     }
 
     /** Package-visible so the simulator/tests can drive deterministic rolls if needed. */
-    RollResult roll(int die1, int die2) {
+    synchronized RollResult roll(int die1, int die2) {
         int total = die1 + die2;
         int pointBefore = point;
 
@@ -125,24 +140,27 @@ public class GameSession {
                 .orElse(null);
     }
 
-    public GameStateView snapshot() {
+    public synchronized GameStateView snapshot() {
+        // Defensive copies: the view is handed straight to Jackson, so it must not alias the
+        // live lists (which a later roll/bet would mutate, risking a ConcurrentModificationException
+        // mid-serialization). betViews is already a fresh immutable list from toList().
         List<BetView> betViews = bets.stream().map(BetView::of).toList();
-        return new GameStateView(id, bankroll, point, betViews, Collections.unmodifiableList(history));
+        return new GameStateView(id, bankroll, point, betViews, List.copyOf(history));
     }
 
     public String getId() {
         return id;
     }
 
-    public int getBankroll() {
+    public synchronized int getBankroll() {
         return bankroll;
     }
 
-    public int getPoint() {
+    public synchronized int getPoint() {
         return point;
     }
 
-    public List<EngineBet> getBets() {
-        return Collections.unmodifiableList(bets);
+    public synchronized List<EngineBet> getBets() {
+        return List.copyOf(bets);
     }
 }

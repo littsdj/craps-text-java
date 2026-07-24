@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/games")
 public class GameController {
-    public static final int MAX_BANKROLL = 1_000_000;
-
     private final GameSessionStore store;
 
     public GameController(GameSessionStore store) {
@@ -22,9 +20,8 @@ public class GameController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public GameStateView createGame(@RequestBody CreateGameRequest request) {
-        if (request.startingBankroll() > MAX_BANKROLL) {
-            throw new IllegalArgumentException("Starting bankroll cannot exceed " + MAX_BANKROLL);
-        }
+        // Bounds (positive, <= MAX_BANKROLL) are enforced in the GameSession constructor,
+        // so both this endpoint and the simulator inherit the same limits.
         GameSession session = store.create(request.startingBankroll());
         return session.snapshot();
     }
@@ -51,5 +48,11 @@ public class GameController {
     @PostMapping("/{id}/roll")
     public RollResult roll(@PathVariable String id) {
         return store.get(id).roll();
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteGame(@PathVariable String id) {
+        store.delete(id);
     }
 }

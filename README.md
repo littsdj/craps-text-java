@@ -40,6 +40,6 @@ java -cp target/classes org.example.GameOperationCLI
 ```
 
 ### Notes / known simplifications
-- Game sessions are stored in memory (`ConcurrentHashMap`) and reset when the backend restarts - no database yet.
+- Game sessions are stored in memory (bounded: LRU-capped and expired after 30 min idle) and reset when the backend restarts - no database yet. Call `DELETE /api/games/{id}` (the "New Game" button does) to free one early.
 - Winning bets are settled automatically (pass line pays and is removed; place bets pay and stay working) rather than prompting for press/pull/double like the console version, since a stateless API call can't block on that kind of follow-up decision.
 - While rebuilding the engine, a real bug was fixed: the original dice roller used `nextInt(5) + 1`, which could only ever roll 1-5 per die, so totals of 11 and 12 were impossible. The new engine (and simulator) correctly roll 1-6 per die.
