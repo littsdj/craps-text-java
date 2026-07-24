@@ -1,6 +1,7 @@
 package org.example.simulator;
 
 import org.example.engine.BetType;
+import org.example.engine.EngineBet;
 import org.example.engine.GameSession;
 import org.springframework.stereotype.Service;
 
@@ -67,7 +68,11 @@ public class SimulatorService {
                     sampleTrajectory.add(session.getBankroll());
                 }
             }
-            finalBankrolls.add(session.getBankroll());
+            // When the run ends with bets still working (roll cap reached, or can't afford the next
+            // bet), those stakes were never decided - the player would take them down on leaving. Add
+            // them back so the final bankroll and the house-edge math only reflect resolved wagers.
+            int openStakes = session.getBets().stream().mapToInt(EngineBet::getAmount).sum();
+            finalBankrolls.add(session.getBankroll() + openStakes);
             totalWagered += session.getTotalWagered();
         }
 
