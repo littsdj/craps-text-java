@@ -297,3 +297,42 @@
   border-left: 3px solid var(--accent);
   padding-left: 12px;
 }
+
+/* Simulator comparison */
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.panel-head h2 {
+  margin-bottom: 0;
+}
+
+.value-good {
+  color: var(--good);
+}
+
+.value-bad {
+  color: var(--danger);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.compare-table {
+  max-width: none;
+  min-width: 520px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 8px;
+  vertical-align: middle;
+}

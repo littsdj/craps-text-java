@@ -30,6 +30,27 @@ class SimulatorServiceTest {
     }
 
     @Test
+    void reportsWagerNetAndHouseEdge() {
+        Strategy strategy = new Strategy(500, 10, Map.of(6, 12, 8, 12), 400, 80);
+        SimulationResult result = service.simulate(strategy);
+
+        assertTrue(result.totalWagered() > 0, "some money should have been wagered");
+
+        // netResult must equal (sum of final bankrolls) - (starting bankroll * shooters).
+        long expectedNet = result.finalBankrolls().stream().mapToLong(Integer::longValue).sum()
+                - 500L * result.numShooters();
+        assertEquals(expectedNet, result.netResult());
+
+        // houseEdge = -net / wagered * 100, and must be consistent with those two fields.
+        double expectedEdge = (-result.netResult() * 100.0) / result.totalWagered();
+        assertEquals(expectedEdge, result.houseEdgePercent(), 1e-9);
+        // These are negative-EV bets, so over 400 shooters the empirical edge should land in a
+        // sane band around the true ~1.4-1.5% (wide bounds to stay non-flaky).
+        assertTrue(result.houseEdgePercent() > -10 && result.houseEdgePercent() < 15,
+                "house edge out of sane range: " + result.houseEdgePercent());
+    }
+
+    @Test
     void clampsShooterAndRollCounts() {
         // maxRolls=1 keeps this cheap even though shooters is clamped up to the ceiling.
         Strategy strategy = new Strategy(500, 10, Map.of(), 99_999, 1);

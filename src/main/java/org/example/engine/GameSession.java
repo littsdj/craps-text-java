@@ -34,6 +34,7 @@ public class GameSession {
 
     private int bankroll;
     private int point = 0;
+    private long totalWagered = 0;
 
     public GameSession(int startingBankroll) {
         if (startingBankroll <= 0) {
@@ -111,6 +112,9 @@ public class GameSession {
                 history.add(resolution.message());
             }
             if (resolution.bankrollDelta() != 0 || resolution.dead()) {
+                // A win or loss this roll is a "decision": the bet's stake was in action, so it
+                // counts toward total wagered (used for the simulator's empirical house edge).
+                totalWagered += bet.getAmount();
                 outcomes.add(new BetOutcome(bet.getId(), bet.displayName(), resolution.bankrollDelta(), !resolution.dead()));
             }
             if (!bet.isDead()) {
@@ -158,6 +162,11 @@ public class GameSession {
 
     public synchronized int getPoint() {
         return point;
+    }
+
+    /** Total stake that has reached a win/loss decision over this session's rolls. */
+    public synchronized long getTotalWagered() {
+        return totalWagered;
     }
 
     public synchronized List<EngineBet> getBets() {

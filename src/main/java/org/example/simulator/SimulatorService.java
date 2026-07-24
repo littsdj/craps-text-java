@@ -49,6 +49,7 @@ public class SimulatorService {
 
         List<Integer> finalBankrolls = new ArrayList<>(numShooters);
         List<Integer> sampleTrajectory = new ArrayList<>();
+        long totalWagered = 0;
 
         for (int shooter = 0; shooter < numShooters; shooter++) {
             GameSession session = new GameSession(strategy.startingBankroll());
@@ -67,9 +68,11 @@ public class SimulatorService {
                 }
             }
             finalBankrolls.add(session.getBankroll());
+            totalWagered += session.getTotalWagered();
         }
 
-        return summarize(numShooters, maxRolls, finalBankrolls, sampleTrajectory);
+        return summarize(numShooters, maxRolls, strategy.startingBankroll(), totalWagered,
+                finalBankrolls, sampleTrajectory);
     }
 
     private void applyStrategy(GameSession session, int passLineAmount, Map<Integer, Integer> placeBets) {
@@ -91,7 +94,8 @@ public class SimulatorService {
         }
     }
 
-    private SimulationResult summarize(int numShooters, int maxRolls, List<Integer> finalBankrolls, List<Integer> sampleTrajectory) {
+    private SimulationResult summarize(int numShooters, int maxRolls, int startingBankroll, long totalWagered,
+                                       List<Integer> finalBankrolls, List<Integer> sampleTrajectory) {
         List<Integer> sorted = new ArrayList<>(finalBankrolls);
         sorted.sort(Integer::compareTo);
 
@@ -102,8 +106,15 @@ public class SimulatorService {
         int max = sorted.get(sorted.size() - 1);
         double bustRate = (bustCount * 100.0) / numShooters;
 
+        // Net player result across every shooter (final minus starting bankroll), and the empirical
+        // house edge: the share of everything wagered that the player lost. Positive edge = the
+        // house won on average, which is the expected outcome for these bets.
+        long netResult = finalBankrolls.stream().mapToLong(Integer::longValue).sum()
+                - (long) startingBankroll * numShooters;
+        double houseEdge = totalWagered > 0 ? (-netResult * 100.0) / totalWagered : 0.0;
+
         return new SimulationResult(numShooters, maxRolls, bustCount, bustRate, average, median, min, max,
-                sampleTrajectory, finalBankrolls);
+                totalWagered, netResult, houseEdge, sampleTrajectory, finalBankrolls);
     }
 
     /** True median: for an even-sized sample, the mean of the two middle values (rounded). */
