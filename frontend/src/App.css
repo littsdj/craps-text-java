@@ -152,22 +152,50 @@ a.btn {
 
 .dice {
   display: flex;
-  gap: 10px;
+  gap: 14px;
   align-items: center;
-  font-size: 2rem;
-  margin: 8px 0;
+  margin: 12px 0;
 }
 
 .die {
-  background: var(--text);
-  color: #1a1a1a;
-  border-radius: 8px;
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 54px;
+  height: 54px;
+  padding: 8px;
+  background: linear-gradient(145deg, #ffffff, #d7d7cd);
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 3px;
+  box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.18), 0 4px 8px rgba(0, 0, 0, 0.35);
+  animation: tumble 0.45s ease-out;
+}
+
+.pip {
+  border-radius: 50%;
+}
+
+.pip.on {
+  background: radial-gradient(circle at 35% 30%, #555, #0e0e0e);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+
+.dice-total {
+  font-size: 1.6rem;
   font-weight: 700;
+  color: var(--accent);
+}
+
+@keyframes tumble {
+  0% { transform: rotate(-22deg) scale(0.7); opacity: 0.4; }
+  45% { transform: rotate(14deg) scale(1.12); opacity: 1; }
+  100% { transform: rotate(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .die {
+    animation: none;
+  }
 }
 
 .history {
@@ -316,4 +344,150 @@ a.btn {
 .leaderboard li:nth-child(-n + 3) .rank,
 .leaderboard li:nth-child(-n + 3) .score {
   color: var(--accent);
+}
+
+/* Help / How to Play */
+.help p {
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.help-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.help-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pill {
+  flex-shrink: 0;
+  min-width: 96px;
+  text-align: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+}
+
+.pill-win {
+  background: rgba(76, 175, 125, 0.18);
+  border-color: var(--good);
+  color: #b6f0d3;
+}
+
+.pill-lose {
+  background: rgba(217, 83, 79, 0.15);
+  border-color: var(--danger);
+  color: #ffd7d5;
+}
+
+.pill-point {
+  background: rgba(224, 184, 75, 0.15);
+  border-color: var(--accent);
+  color: #f4dfa6;
+}
+
+.help-table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 360px;
+  margin: 12px 0;
+}
+
+.help-table th,
+.help-table td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.help-table th {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.help-tip {
+  font-size: 0.9rem;
+  color: var(--muted);
+  border-left: 3px solid var(--accent);
+  padding-left: 12px;
+}
+
+/* Simulator comparison */
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.panel-head h2 {
+  margin-bottom: 0;
+}
+
+.value-good {
+  color: var(--good);
+}
+
+.value-bad {
+  color: var(--danger);
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.compare-table {
+  max-width: none;
+  min-width: 520px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .app {
+    padding: 0 14px 40px;
+  }
+
+  .app-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .app-header nav {
+    flex-wrap: wrap;
+  }
+
+  .place-strategy-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .field {
+    flex: 1 1 120px;
+  }
+
+  .field input {
+    width: 100%;
+  }
 }

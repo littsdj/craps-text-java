@@ -11,6 +11,9 @@ public record SimulationResult(
         int medianFinalBankroll,
         int minFinalBankroll,
         int maxFinalBankroll,
+        long totalWagered,
+        long netResult,
+        double houseEdgePercent,
         List<Integer> sampleTrajectory,
         List<Integer> finalBankrolls
 ) {

@@ -3,6 +3,7 @@ import ChallengePage from './pages/ChallengePage.jsx'
 import GamePage from './pages/GamePage.jsx'
 import LeaderboardPage from './pages/LeaderboardPage.jsx'
 import SimulatorPage from './pages/SimulatorPage.jsx'
+import HelpPage from './pages/HelpPage.jsx'
 import './App.css'
 
 const navClass = ({ isActive }) => (isActive ? 'active' : '')
@@ -26,6 +27,9 @@ export default function App() {
           <NavLink to="/simulator" className={navClass}>
             Simulator
           </NavLink>
+          <NavLink to="/help" className={navClass}>
+            How to Play
+          </NavLink>
         </nav>
       </header>
       <main>
@@ -35,6 +39,7 @@ export default function App() {
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/game" element={<GamePage />} />
           <Route path="/simulator" element={<SimulatorPage />} />
+          <Route path="/help" element={<HelpPage />} />
         </Routes>
       </main>
     </div>
