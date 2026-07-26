@@ -19,6 +19,13 @@ FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 
+# Run as an unprivileged user. The base image defaults to root, which means a remote-code
+# execution bug anywhere in the app would run as root inside the container. Nothing here needs
+# privilege: the app only binds a high port (8080) and reads its own jar.
+RUN useradd --system --uid 10001 --no-create-home appuser \
+    && chown appuser:appuser /app/app.jar
+USER 10001
+
 # App Runner routes to this port; server.port defaults to 8080 (override with PORT).
 EXPOSE 8080
 

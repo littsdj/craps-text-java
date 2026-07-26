@@ -1,5 +1,6 @@
 package org.example.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.example.engine.ChallengeRollResult;
 import org.example.engine.ChallengeSession;
 import org.example.engine.ChallengeStateView;
@@ -20,15 +21,20 @@ import java.time.Instant;
 public class ChallengeController {
     private final ChallengeSessionStore store;
     private final LeaderboardStore leaderboard;
+    private final RateLimiter rateLimiter;
 
-    public ChallengeController(ChallengeSessionStore store, LeaderboardStore leaderboard) {
+    public ChallengeController(ChallengeSessionStore store, LeaderboardStore leaderboard,
+                               RateLimiter rateLimiter) {
         this.store = store;
         this.leaderboard = leaderboard;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ChallengeStateView start() {
+    public ChallengeStateView start(HttpServletRequest request) {
+        // The session store is a bounded LRU: flooding it evicts other players' live runs.
+        rateLimiter.checkSessionCreation(request.getRemoteAddr());
         return store.create().snapshot();
     }
 
