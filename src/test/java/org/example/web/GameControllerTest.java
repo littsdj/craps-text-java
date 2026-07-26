@@ -18,7 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(GameController.class)
-@Import({GameSessionStore.class, ApiExceptionHandler.class})
+@Import({GameSessionStore.class, RateLimiter.class, ApiExceptionHandler.class})
 class GameControllerTest {
 
     @Autowired

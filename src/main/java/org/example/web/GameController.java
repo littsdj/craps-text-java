@@ -1,5 +1,6 @@
 package org.example.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.example.engine.GameSession;
 import org.example.engine.GameStateView;
 import org.example.engine.RollResult;
@@ -12,14 +13,19 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/games")
 public class GameController {
     private final GameSessionStore store;
+    private final RateLimiter rateLimiter;
 
-    public GameController(GameSessionStore store) {
+    public GameController(GameSessionStore store, RateLimiter rateLimiter) {
         this.store = store;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public GameStateView createGame(@RequestBody CreateGameRequest request) {
+    public GameStateView createGame(@RequestBody CreateGameRequest request,
+                                    HttpServletRequest httpRequest) {
+        // The session store is a bounded LRU: flooding it evicts other players' live sessions.
+        rateLimiter.checkSessionCreation(httpRequest.getRemoteAddr());
         // Bounds (positive, <= MAX_BANKROLL) are enforced in the GameSession constructor,
         // so both this endpoint and the simulator inherit the same limits.
         GameSession session = store.create(request.startingBankroll());

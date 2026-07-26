@@ -21,7 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest({ChallengeController.class, LeaderboardController.class})
 // The in-memory store keeps this slice fast and offline; the Postgres implementation is
 // covered by PostgresLeaderboardStoreTest against the same contract.
-@Import({ChallengeSessionStore.class, InMemoryLeaderboardStore.class, ApiExceptionHandler.class})
+@Import({ChallengeSessionStore.class, InMemoryLeaderboardStore.class, RateLimiter.class,
+        ApiExceptionHandler.class})
 class ChallengeControllerTest {
 
     @Autowired
