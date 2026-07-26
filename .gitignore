@@ -9,6 +9,11 @@ target/
 .env.*
 !.env.example
 
+# Neon CLI context (org + project IDs). Contains no credentials, and Neon's own tooling
+# says it's safe to commit - but this repo is public, and publishing the exact project to
+# target buys nothing. Recreate it with `neon init` if needed.
+.neon
+
 ### IntelliJ IDEA ###
 .idea/modules.xml
 .idea/jarRepositories.xml

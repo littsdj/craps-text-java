@@ -44,6 +44,10 @@ A REST API session per player with a bankroll you choose and no roll limit: bet 
 ### 3. Strategy simulator
 The betting-strategy-simulator idea from the original notes is now real: configure a pass line amount plus place bets on any of 4/5/6/8/9/10, choose a number of shooters (up to 3000) and a max rolls-per-shooter cap, and the backend runs the strategy end-to-end in-process. The frontend charts one sample shooter's bankroll trajectory and a histogram of every shooter's final bankroll, plus bust rate / average / median / best / worst summary stats.
 
+The simulator is the one expensive endpoint - a single call can be up to 900,000 dice rolls - so `POST /api/simulate` is rate limited per client IP (default 30/min, `app.ratelimit.simulate-per-minute`), returning HTTP 429 when exceeded. This matters mainly for cost: on a platform that autoscales, cheap requests buying expensive CPU is a billing risk.
+
+> `server.forward-headers-strategy=framework` is required for this to work in production. Behind App Runner's proxy, `getRemoteAddr()` returns the load balancer for every request, so without it all clients share a single bucket - worse than no limiter, since real users would 429 each other.
+
 ### Running it
 
 **Backend (Spring Boot, port 8080):**
