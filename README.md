@@ -31,10 +31,17 @@ java -cp target/classes org.example.GameOperationCLI
 
 The core betting engine was reworked into a non-interactive `org.example.engine` package (used by both the API and the simulator below), wrapped in a Spring Boot REST API, with a React frontend on top. This web app currently covers pass-line and place bets; the richer bet types above live in the console game and haven't been ported into the web engine yet.
 
-### 1. Play at the table (web)
-A REST API session per player: create a bankroll, bet the pass line on the come-out, place bets once the point is on, roll, and watch the point/bankroll update in real time.
+### 1. The 20-Roll Challenge (the main mode)
+Everyone starts with **$200** and gets **20 rolls** to build the biggest bankroll they can. Bet the pass line on the come-out, work the place numbers once the point is on, and whatever you finish with is your score. Any bets still live on the 20th roll are returned at face value and counted, so there's no penalty for having action working at the buzzer. Go broke with nothing left on the table and the run ends early with a score of $0.
 
-### 2. Strategy simulator
+Finished runs can be posted to a **top-30 leaderboard** under any name. The starting bankroll is fixed server-side (unlike free play, where you choose it) so scores are directly comparable, and the score itself is read off the server's copy of the run — the client only sends a name, and each run can be submitted once.
+
+Every submitted run is stored, but the board shows **one row per player — their best run**. Without that, one strong player posting thirty runs would occupy the entire board. Keeping the full history is what makes the collapse possible, and leaves room for score-distribution stats later.
+
+### 2. Free play at the table (web)
+A REST API session per player with a bankroll you choose and no roll limit: bet the pass line on the come-out, place bets once the point is on, roll, and watch the point/bankroll update in real time.
+
+### 3. Strategy simulator
 The betting-strategy-simulator idea from the original notes is now real: configure a pass line amount plus place bets on any of 4/5/6/8/9/10, choose a number of shooters (up to 3000) and a max rolls-per-shooter cap, and the backend runs the strategy end-to-end in-process. The frontend charts one sample shooter's bankroll trajectory and a histogram of every shooter's final bankroll, plus bust rate / average / median / best / worst summary stats.
 
 ### Running it
@@ -50,12 +57,77 @@ cd frontend
 npm install
 npm run dev
 ```
-Then open http://localhost:5173. The frontend talks to the API at `http://localhost:8080` (configurable via `frontend/.env`).
+Then open http://localhost:5173. The frontend talks to the API at `http://localhost:8080`, proxied by Vite — no configuration needed. To override it (split deployment), copy `frontend/.env.example` to `frontend/.env`, which is gitignored.
+
+> `VITE_`-prefixed variables are inlined into the client bundle at build time and are readable by anyone using the app. Never put a credential in `frontend/.env` — the database connection string goes in the **root** `.env`, read server-side by Spring.
+
+No database is needed for either of the above — the leaderboard falls back to an in-memory implementation that empties on restart.
+
+### Persisting the leaderboard (Neon Postgres)
+
+The leaderboard is the only thing worth surviving a restart, so it's the only thing in a database. Sessions stay in memory deliberately.
+
+Set `SPRING_PROFILES_ACTIVE=postgres` plus a datasource, and the app switches to Postgres; leave it unset and it uses the in-memory board. Copy `.env.example` to `.env` (gitignored) for the variable names.
+
+**Setting up Neon:**
+
+1. Create a project at [neon.tech](https://neon.tech). **Pick the same region as your App Runner service** — otherwise every query crosses the country.
+2. In the connection panel, enable **connection pooling** before copying the string. You want the host containing `-pooler`; the direct endpoint has a low connection limit a JDBC pool will exhaust.
+3. Convert the libpq URL Neon gives you into Spring's form (Neon's connection panel has a Java/JDBC option that does this for you):
+
+```
+# Neon gives you:
+postgresql://USER:PASSWORD@ep-xxx-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require
+
+# Spring needs:
+SPRING_DATASOURCE_URL=jdbc:postgresql://ep-xxx-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require
+SPRING_DATASOURCE_USERNAME=USER
+SPRING_DATASOURCE_PASSWORD=PASSWORD
+```
+
+4. Branch the project (`main` → `dev`) and use the `dev` branch's connection string locally, so you're not developing against the live board. Branches are copy-on-write and cost nothing.
+5. On App Runner: Service → Configuration → Environment variables, add the four variables, redeploy.
+
+Flyway creates the schema on first boot (`src/main/resources/db/migration/`). Hibernate runs with `ddl-auto=validate` and never alters it.
+
+> Neon's free-tier compute suspends when idle, so the first query after a quiet period pays a wake-up of roughly a second. The Hikari settings in `application-postgres.properties` allow for it.
 
 ### Notes / known simplifications
-- Game sessions are stored in memory (bounded: LRU-capped and expired after 30 min idle) and reset when the backend restarts - no database yet. Call `DELETE /api/games/{id}` (the "New Game" button does) to free one early.
+- Game sessions and challenge runs are stored in memory (bounded: LRU-capped and expired after 30 min idle) and reset when the backend restarts. That's deliberate rather than unfinished — a session is worthless once stale, and losing one costs a player 20 rolls, which isn't worth a database write per roll. Call `DELETE /api/games/{id}` (the "New Game" button does) to free one early.
+- Submissions are anonymous: there's no account behind a name. Showing only each player's best stops one person occupying the whole board, but nothing stops them submitting under someone else's name. Real accounts are the only fix.
+- `mvn test` skips the Postgres integration test when Docker isn't running, so a green build doesn't by itself mean the SQL was exercised.
 - Winning bets are settled automatically (pass line pays and is removed; place bets pay and stay working) rather than prompting for press/pull/double like the console version, since a stateless API call can't block on that kind of follow-up decision.
 - While rebuilding the engine, a real bug was fixed: the original dice roller used `nextInt(5) + 1`, which could only ever roll 1-5 per die, so totals of 11 and 12 were impossible. The new engine (and simulator) correctly roll 1-6 per die.
+
+## Secret scanning
+
+This repo is public and now handles a database credential, so secrets are checked at three layers:
+
+| Layer | What it catches | Can it be bypassed? |
+| --- | --- | --- |
+| GitHub push protection | A recognised credential in a push | No |
+| `.github/workflows/gitleaks.yml` | Full history on every push and PR | No |
+| `.githooks/pre-commit` | Staged changes, before the commit exists | Yes — `--no-verify`, and it no-ops without gitleaks installed |
+
+The hook is fast feedback, not enforcement. Enable it once per clone:
+
+```
+brew install gitleaks
+git config core.hooksPath .githooks
+```
+
+To scan manually:
+
+```
+gitleaks git .    # full history
+gitleaks dir .    # working tree, including uncommitted files
+```
+
+**One custom rule lives in `.gitleaks.toml`.** Gitleaks' default ruleset does *not* flag a Postgres connection URI with an inline password (verified against 8.30.1) — which is exactly the shape Neon hands out, and exactly this repo's most likely leak. The `postgres-connection-uri` rule covers it, with a narrow allowlist for the `USER:PASSWORD@` placeholder used in docs. Placeholders in documentation should use that literal token so they stay allowlisted.
+
+> Never allowlist a whole file. Pasting a real credential into `.env.example` is precisely the accident this catches, and a file-scoped allowlist would hide it.
+
+**If a credential ever does leak: rotate it first.** In Neon that's resetting the role password, which invalidates the exposed string immediately. Deleting the line or rewriting history without rotating leaves a live credential exposed — git history is permanent, and anyone may already have cloned it.
 
 ## Building one deployable artifact
 

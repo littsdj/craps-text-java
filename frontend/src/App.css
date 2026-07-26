@@ -96,6 +96,13 @@
   border-color: var(--accent);
 }
 
+/* .btn is also applied to router <Link>s, which need the button box/reset. */
+a.btn {
+  display: inline-block;
+  text-decoration: none;
+  line-height: normal;
+}
+
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -218,4 +225,95 @@
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 16px;
   margin-bottom: 20px;
+}
+
+/* --- 20-Roll Challenge --- */
+
+.rules {
+  color: var(--muted);
+  line-height: 1.6;
+  max-width: 60ch;
+}
+
+/* Rolls burned, as a bar. Fills left-to-right toward the 20-roll limit. */
+.roll-track {
+  height: 6px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 4px 0 12px;
+}
+
+.roll-track-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+.final-score {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 12px;
+}
+
+.final-score .label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+}
+
+.final-score .score {
+  font-size: 2.6rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.name-input {
+  width: 220px;
+}
+
+.leaderboard {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  counter-reset: none;
+}
+
+.leaderboard li {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+
+.leaderboard .rank {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Names come from players; keep a long one from blowing out the row. */
+.leaderboard .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard .score {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The top three get the accent treatment. */
+.leaderboard li:nth-child(-n + 3) .rank,
+.leaderboard li:nth-child(-n + 3) .score {
+  color: var(--accent);
 }

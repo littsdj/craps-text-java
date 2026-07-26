@@ -50,6 +50,44 @@ export function deleteGame(id) {
   return request(`/api/games/${id}`, { method: 'DELETE' })
 }
 
+// --- 20-Roll Challenge ---
+// No starting bankroll here: the challenge fixes it server-side so scores stay comparable.
+
+export function startChallenge() {
+  return request('/api/challenge', { method: 'POST' })
+}
+
+export function getChallenge(id) {
+  return request(`/api/challenge/${id}`)
+}
+
+export function placeChallengeBet(id, type, number, amount) {
+  return request(`/api/challenge/${id}/bets`, {
+    method: 'POST',
+    body: JSON.stringify({ type, number, amount }),
+  })
+}
+
+export function pullChallengeBet(id, betId) {
+  return request(`/api/challenge/${id}/bets/${betId}`, { method: 'DELETE' })
+}
+
+export function rollChallenge(id) {
+  return request(`/api/challenge/${id}/roll`, { method: 'POST' })
+}
+
+// Only the name goes up - the server scores the run from its own copy of the session.
+export function submitScore(id, name) {
+  return request(`/api/challenge/${id}/score`, {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  })
+}
+
+export function getLeaderboard() {
+  return request('/api/leaderboard')
+}
+
 export function simulate(strategy) {
   return request('/api/simulate', {
     method: 'POST',

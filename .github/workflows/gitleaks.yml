@@ -1,0 +1,24 @@
+name: Secret scan
+
+# The enforcement layer. The local .githooks/pre-commit hook is fast feedback but can be
+# bypassed with --no-verify and no-ops where gitleaks isn't installed; this job can't be.
+on:
+  push:
+  pull_request:
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history: a secret added and then "removed" in a later commit is still in the
+          # objects, and still recoverable by anyone who clones. A shallow checkout would miss it.
+          fetch-depth: 0
+
+      - name: Scan for secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # GITLEAKS_LICENSE is only required for repositories owned by an organisation.
+          # This repo is personal, so the action runs free.

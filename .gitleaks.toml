@@ -1,0 +1,51 @@
+# gitleaks configuration.
+#
+# Inherits the full default ruleset and adds one rule the defaults miss.
+#
+# WARNING when adding allowlists: never allowlist a whole file. Pasting a real credential into
+# .env.example by mistake is exactly the accident this tool exists to catch, and a
+# file-scoped allowlist would make it invisible. Scope allowlists to a specific regex, as the
+# placeholder entry below does.
+
+title = "craps-text-java"
+
+[extend]
+useDefault = true
+
+# Build output only. These are generated copies of files that are themselves scanned in
+# src/ and frontend/src/, so nothing is lost by skipping them - a secret committed to a
+# source file is still caught at its source. This is the one place a path-wide exclusion is
+# safe, because none of it is authored.
+#
+# Only affects `gitleaks dir` scans; the pre-commit hook and CI scan git objects, which
+# never contain these paths (all three are gitignored).
+[allowlist]
+paths = [
+  '''^target/''',
+  '''^frontend/node_modules/''',
+  '''^frontend/dist/''',
+]
+
+# The default ruleset does NOT flag a Postgres connection URI with an inline password -
+# verified against gitleaks 8.30.1. That is precisely this repo's most likely leak: Neon
+# hands out credentials in exactly this shape, and the README documents converting it by
+# hand, which is when it tends to get pasted somewhere it shouldn't be.
+#
+#   postgresql://user:password@ep-xxx-pooler.region.aws.neon.tech/neondb
+#
+# The jdbc: form used in configuration keeps the password in a separate variable and so isn't
+# matched here; the generic-secret rules cover that.
+[[rules]]
+id = "postgres-connection-uri"
+description = "Postgres connection URI with an inline password"
+regex = '''(?i)postgres(?:ql)?://[^\s:/@]+:[^\s:/@]{3,}@[^\s/]+'''
+tags = ["database", "credentials", "neon"]
+
+  [rules.allowlist]
+  # The documented placeholders in .env.example and README.md. Deliberately matches the
+  # literal placeholder tokens rather than the files, so a real credential pasted into
+  # either file is still caught.
+  regexes = [
+    '''USER:PASSWORD@''',
+    '''your_neon_user:your_neon_password''',
+  ]
