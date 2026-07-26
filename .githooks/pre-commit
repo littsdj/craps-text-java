@@ -1,0 +1,30 @@
+#!/bin/sh
+# Scans staged changes for secrets before they become a commit.
+#
+# Enable in a fresh clone with:
+#   git config core.hooksPath .githooks
+#
+# This is the fast-feedback layer only. It can be bypassed (`git commit --no-verify`) and it
+# no-ops on a machine without gitleaks, so it is NOT the enforcement point - the
+# .github/workflows/gitleaks.yml job and GitHub push protection are.
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "⚠  gitleaks not installed - staged changes were NOT scanned for secrets."
+    echo "   Install it with:  brew install gitleaks"
+    echo "   (CI will still scan this push.)"
+    exit 0
+fi
+
+if ! gitleaks git --staged --redact --no-banner; then
+    echo
+    echo "✖  Commit blocked: a secret was detected in your staged changes."
+    echo
+    echo "   Do NOT just delete the line and re-commit if it was ever pushed -"
+    echo "   rotate the credential first. Git history is permanent."
+    echo
+    echo "   False positive? Add a narrow allowlist regex to .gitleaks.toml,"
+    echo "   or append a  # gitleaks:allow  comment to that specific line."
+    exit 1
+fi
+
+exit 0

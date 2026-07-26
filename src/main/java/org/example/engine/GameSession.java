@@ -133,6 +133,24 @@ public class GameSession {
         return new RollResult(die1, die2, total, pointBefore, point, outcomes, snapshot());
     }
 
+    /**
+     * Takes every live bet down at face value and credits it back to the bankroll, ignoring
+     * {@link EngineBet#isPullable} — this is a settlement, not a player action, so a working
+     * pass-line bet comes back too. Used by {@link ChallengeSession} to cash the player out
+     * when the roll limit is reached.
+     *
+     * @return the total returned to the bankroll
+     */
+    synchronized int returnAllBets() {
+        int returned = bets.stream().mapToInt(EngineBet::getAmount).sum();
+        if (returned > 0) {
+            bankroll += returned;
+            history.add("Returned " + returned + " in live bets to the bankroll");
+        }
+        bets.clear();
+        return returned;
+    }
+
     private EngineBet findBet(BetType type, int number) {
         return bets.stream()
                 .filter(b -> b.getType() == type && b.getNumber() == number)
